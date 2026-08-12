@@ -49,7 +49,7 @@ jobs:
 
       - name: Update Deployment Image Version
         run: |
-          sed -i "s|image: .*|image: arulchinnappa12112004/java-app:${VERSION}|g" deployment/k8s/java-deployment.yml
+          sed -i "s|image: .*|image: arulchinnappa12112004/java-app:${VERSION}|g" java-deployment/k8s/java-deployment.yml
 
       - name: Commit and Push Changes
         run: |
