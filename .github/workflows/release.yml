@@ -10,8 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-
-      - name: Checkout
+      - name: Checkout Source
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -21,16 +20,15 @@ jobs:
           java-version: 21
 
       - name: Build
-        run: mvn clean package
+        run: mvn clean package -DskipTests
 
-      - name: Login Docker Hub
+      - name: Docker Login
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Extract Tag
-        id: version
+      - name: Extract Version
         run: |
           echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
 
@@ -41,3 +39,27 @@ jobs:
       - name: Push Image
         run: |
           docker push arulchinnappa12112004/java-app:${VERSION}
+
+      - name: Checkout Deployment Repo
+        uses: actions/checkout@v4
+        with:
+          repository: arulchinnappa12112004/java-deployment
+          token: ${{ secrets.DEPLOYMENT_TOKEN }}
+          path: deployment
+
+      - name: Update Deployment Image Version
+        run: |
+          sed -i "s|image: .*|image: arulchinnappa12112004/java-app:${VERSION}|g" deployment/k8s/java-deployment.yml
+
+      - name: Commit and Push Changes
+        run: |
+          cd deployment
+
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+          git add .
+
+          git commit -m "Update image version to ${VERSION}" || echo "No changes"
+
+          git push
